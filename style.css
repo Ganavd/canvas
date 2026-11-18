@@ -1,0 +1,106 @@
+  body {
+  margin: 0;
+  overflow: hidden; 
+  font-family: sans-serif;
+  text-align: center  ;
+  color: white;
+  background: rgb(0, 0, 0);   /* background halaman, ganti sesuka hati */               /* ruang agar background body terlihat */
+
+}
+
+canvas {
+  width: auto;
+  height: auto;
+}
+
+#wellcome {
+  position: fixed;
+  inset: 0;                 /* top, right, bottom, left = 0 */
+  background: #ffffff;
+  color: rgb(255, 255, 255);       /* solid, bukan transparent / rgba */
+  z-index: 10;             /* di atas canvas */
+  display: flex;             /* nengahin isi */
+  justify-content: center;    /* ikut sama display */
+  flex-direction: column;   /* jarak baris **/
+  align-items: center;      /* buton bulat */
+  z-index: 10; 
+  gap: 15px;             /* di atas canvas */
+  backdrop-filter: blur(5px);
+}
+
+#countdown {
+  font-size: 64px;
+  color: rgb(0, 0, 0);
+  margin: 0;
+}
+
+#logo {
+  width: 300px;        /* lebar logo */
+  margin: 50px;
+}
+
+#nama,
+#level,
+#muali {
+  width: 260px;             /* lebar sama */
+  height: 48px;             /* tinggi sama */
+  box-sizing: border-box;
+  font-size: 18px;
+  border-radius: 0;         /* sudut kotak, tanpa lengkung */
+  text-align: center;
+}
+
+#nama,
+#level {
+  background: rgb(202, 76, 17);
+  color: rgb(255, 255, 255);
+  border: 2px solid black;
+  border-radius: 5px;
+}
+
+#nama::placeholder {
+  color: white;
+  opacity: 1;      /* penting, lihat catatan di bawah */
+}
+
+#mulai {
+  background: black;
+  color: white;
+  border: 2px solid black;
+  cursor: pointer;
+  padding: 10px 20px;
+}
+
+button{
+    border: 20px;
+    cursor: pointer;
+}
+
+/* #leaderboard {
+  width: 260px;
+  min-height: 300px;
+  padding: 16px;
+  background: #1c1c1c;
+  color: white;
+  border: 3px solid #888;
+
+}
+
+#leaderboard h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+  text-align: center;
+}
+
+#leaderboard ol {
+  margin: 0;
+  padding-left: 20px;
+}
+
+#leaderboard li {
+  margin-bottom: 8px;
+}
+
+#leaderboard li span {
+  float: right;
+} */

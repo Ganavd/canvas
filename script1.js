@@ -17,10 +17,14 @@ const maps = [
   [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
 ];
 
+const SIDE_WIDTH = 220;
+const MAP_WIDTH = maps[0].length * TILE_SIZE;
+
+
 
 for (let row = 0; row < maps.length; row++) {             // row adalah baris di mulai dari0, dan maps.length adalah jumlahbaris, maka akan di loop sampai terpenuhi
   for (let col = 0; col < maps[row].length; col++) {       // col adalah kolom dimulai dari0, dan maps[row].length adalah jumalhkolom, maka akan di loop sampai terpenuhi
-    if (maps[row][col] === 0 && Math.random() < 0.6) {    // ada hasil maps[row][col] misal hasilnya maps[0][0] di maps nilainya pojok atas kiri = 2, benar ga === 0, kalau ga skip, kalau iya lanjut di random,
+    if (maps[row][col] === 0 && Math.random() < 0.8) {    // ada hasil maps[row][col] misal hasilnya maps[0][0] di maps nilainya pojok atas kiri = 2, benar ga === 0, kalau ga skip, kalau iya lanjut di random,
       maps[row][col] = 3                                // random 0 - 1, change nya 0-,6 maka kalau muncul nya di 0,59 maka lebih kecil dari 0,6 skip, jika di atas 0,6 maka ubah nilainya awalnya = 0 => jadi = 3.
 
     }
@@ -28,7 +32,7 @@ for (let row = 0; row < maps.length; row++) {             // row adalah baris di
 }
 
 // ukuran papan utuh di hitung dari per 1 petak di kali jumlah maps baris dan kolom
-canvas.width = maps[0].length * TILE_SIZE;
+canvas.width = SIDE_WIDTH + MAP_WIDTH;
 canvas.height = maps.length * TILE_SIZE;
 
 
@@ -41,7 +45,9 @@ function loadImage(src) {
   return img;
 }
 
+
 const backgroundImage = loadImage('assets/background.jpg');
+
 const playerImage = {
   up: loadImage('assets/char_up.png'),
   down: loadImage('assets/char_down.png'),
@@ -59,47 +65,70 @@ const dogImage = {
 const itemImage = {
   tnt: loadImage('assets/tnt.png'),
   heart: loadImage('assets/heart.png'),
-  freze: loadImage('assets/ice.png')
+  ice: loadImage('assets/ice.png'),
+  wallCrack: loadImage('assets/wall_crack.png')
 }
 
-const hpImage = loadImage('assets/')
 
 const softWall = loadImage('assets/wall.png');
 
 const bomb = loadImage('assets/bomb.png');
 const bomm = loadImage('assets/boom.png');
-// console.log(bomb, bomm)
-
 
 const player = { tileX: 1, tileY: 1, direction: 'down', hp: 3, frozen: false };
 
+const tileImage = { 3: softWall, 4: bomb, 5: bomm }
+
+let playerNama = '';
+let selectedLevel = ''
+
+const dogs = [];
+
+// drop items
 let radiusRange = 1;
 const items = {};
+const drop = []
+
+
+function hitHeart() {
+  player.hp -= 1;
+
+  if (player.hp <= 0) {
+    alert('Game Over')
+    location.reload();
+  }
+}
+
+function collecItems() {
+  const key = player.tileX + ',' + player.tileY;
+  const type = items[key]
+  if (!type) return
+
+  delete items[key]
+
+
+  if (type === 'heart') { hitHeart(); return; }
+
+  collection[type] += 1;
+
+  if (type === 'tnt') { radiusRange = 2 }
+
+  if (type === 'ice') {
+    player.frozen = true
+
+  }
+
+  setTimeout(() => { player.frozen = false }, 5000)
+}
+
+
 
 
 // level option
-
-function createDog () {
-  ctx.drawImage(dogImage[dog.direction], dog.tileX * TILE_SIZE, dog.tileY * TILE_SIZE, TILE_SIZE, TILE_SIZE)
-}
-
 const dogCount = {
-  Easy: {botDog: 950, idle: 1000 },
-  Medium: { botDog: 450, idle: 1000 },
-  Hard: { botDog: 100, idle: 500 },
+  Easy: 1, Medium: 2, Hard: 3
 };
 
-let speed = dogCount.Medium;
-
-let selectedLevel = 'Medium';   
-
-
-function startGame() {
-  speed = dogSpeed[selectedLevel]
-  playing = true;
-  moveDog();
-  setInterval(draw, 100);
-}
 
 const spawnDog = [
   [9, 1],   // kanan atas
@@ -107,11 +136,8 @@ const spawnDog = [
   [9, 7],   // kanan bawah
 ];
 
-const spawn = spawnDog[Math.floor(Math.random() * spawnDog.length)]
 
-const dog = { tileX: spawn[0], tileY: spawn[1], direction: 'down' }
 
-const tileImage = { 3: softWall, 4: bomb, 5: bomm }
 
 
 let bombBig = true;
@@ -120,6 +146,30 @@ setInterval(() => {
   bombBig = !bombBig
 }, 400)
 
+
+let stratTime = 0;
+let playing = false;
+
+
+
+
+function startGame() {
+
+
+  stratTime = Date.now();
+
+  const total = dogCount[selectedLevel];
+  spawnDog.sort(() => Math.random() - 0.5)
+
+  for (let i = 0; i < total; i++) {
+    const dog = { tileX: spawnDog[i][0], tileY: spawnDog[i][1], direction: 'down' }
+    dogs.push(dog);
+    moveDog(dog);
+  }
+
+  playing = true;
+  setInterval(draw, 100);
+}
 
 
 const radius = [
@@ -137,23 +187,47 @@ function bomB() {
 
 }
 
-
 function exployeD(bombX, bombY) {
-  let flame = [];
+  let flame = []; 
+  let newRadius = radius;
 
-  for (const [dx, dy] of radius) {
+  if (collection.tnt > 0) {
+    collection.tnt -= 1;
+    newRadius.push([0, -2], [0, 2], [-2, 0], [2, 0])
+  }
+  else {
+    newRadius= [radius]
+  }
+
+  for (const [dx, dy] of newRadius) {
     const x = bombX + dx;
     const y = bombY + dy;
 
-    if (maps[y][x] === 2) continue;
+    const tile = maps?.[y]?.[x];
+
+    if (tile === undefined) continue;
+    if (tile === 2) continue;
+    if (tile === 3) {
+      collection.wallCrack += 1;
+      console.log('softwall hancur di', x, y);
+
+      if (Math.random() < 0.9) {
+        const types = ['tnt', 'tnt', 'heart', 'ice'];
+        const picked = types[Math.floor(Math.random() * types.length)];
+        console.log('types:', types, 'picked:', picked);
+        items[x + ',' + y] = picked;
+      }
+    }
 
     maps[y][x] = 5;
-    flame.push([x, y])
+    flame.push([x, y]);
   }
-
+  // DAMAGE BOOM
   if (maps[player.tileY][player.tileX] === 5)
-    alert('Terkena Efek Ledakan')
+    hitHeart();
   draw()
+
+
 
   setTimeout(() => {
     for (const [x, y] of flame) maps[y][x] = 0;
@@ -161,9 +235,11 @@ function exployeD(bombX, bombY) {
   }, 500);
 
 
+
 }
 
-function botDog() {
+function botDog(dog) {
+
   const dx = player.tileX - dog.tileX;
   const dy = player.tileY - dog.tileY;
 
@@ -192,15 +268,18 @@ function botDog() {
   return null;
 }
 
-function moveDog() {
+
+
+function moveDog(dog) {
+
   const position = ['up', 'down', 'right', 'left'];
   let select = position[Math.floor(Math.random() * 4)];
 
   const range = Math.abs(player.tileX - dog.tileX) + Math.abs(player.tileY - dog.tileY)
-  const target = range <= 8 ? botDog() : null;
+  const target = range <= 8 ? botDog(dog) : null;
   if (target) select = target;
 
-  let nextX = dog.tileX;
+  let nextX = dog.tileX
   let nextY = dog.tileY;
 
   if (select === 'up') nextY -= 1;
@@ -220,16 +299,16 @@ function moveDog() {
     location.reload()
     return;
   }
-  setTimeout(moveDog, target ? speed.botDog : speed.idle)
+
+  // eror to much recursion artinya pemanggil nekan terus harus ada () => untuk jeda setelah manggil.
+  setTimeout(() => moveDog(dog), target ? 500 : 1100)
 }
-
-
 
 
 
 function draw() {
 
-  ctx.drawImage(backgroundImage, 0, 0, canvas.width, canvas.height);
+  ctx.drawImage(backgroundImage, 0, 0, MAP_WIDTH, canvas.height);
 
   for (let row = 0; row < maps.length; row++) {
     for (let col = 0; col < maps[row].length; col++) {
@@ -244,25 +323,43 @@ function draw() {
 
         const offset = (TILE_SIZE - size) / 2;
         ctx.drawImage(image, col * TILE_SIZE + offset, row * TILE_SIZE + offset, size, size);
+
       }
     }
   }
 
 
-
-  createDog()
+  for (const dog of dogs) {
+    ctx.drawImage(dogImage[dog.direction], dog.tileX * TILE_SIZE, dog.tileY * TILE_SIZE, TILE_SIZE, TILE_SIZE)
+  }
 
   ctx.drawImage(playerImage[player.direction], player.tileX * TILE_SIZE, player.tileY * TILE_SIZE, TILE_SIZE, TILE_SIZE);
 
-  for (let i = 0; i < 3; i++) {
-    ctx.fillText(i < player.hp ? '❤' : '🖤', 8 + i * 36, 36)
+
+  for (const key in items) {
+    const [x, y] = key.split(',');
+    const img = itemImage[items[key]]
+
+    const size = 44;
+    const offset = (TILE_SIZE - size) / 2;
+
+    ctx.drawImage(img, x * TILE_SIZE + offset, y * TILE_SIZE + offset, size, size)
   }
+
+  if (player.frozen === true) {
+    ctx.fillStyle = 'rgba(0, 149, 255, 0.45)';
+    ctx.fillRect(player.tileX * TILE_SIZE, player.tileY * TILE_SIZE, TILE_SIZE, TILE_SIZE)
+  }
+  drawPanel()
 }
 
 
 
 document.addEventListener('keydown', (event) => {
+
+  console.log('tombol:', event.code, 'playing:', playing, 'frozen:', player.frozen);
   if (!playing) return;
+  if (player.frozen) return;
 
 
   if (event.code === 'KeyJ') {
@@ -300,6 +397,7 @@ document.addEventListener('keydown', (event) => {
   if (maps[nextTileY][nextTileX] < 2) {
     player.tileX = nextTileX;
     player.tileY = nextTileY;
+    collecItems();
   }
 
   // console.log('player:', player.tileX, player.tileY, '| nilai petak:', maps[player.tileY][player.tileX]);

@@ -1,66 +1,81 @@
-  body {
+/* 1. Mengatur layar utama agar game (canvas) selalu di tengah */
+body {
   margin: 0;
-  overflow: hidden; 
+  height: 100vh;             /* Wajib: membuat tinggi body penuh seukuran layar */
+  display: flex;             /* Mengaktifkan mode Flexbox untuk menengahkan */
+  justify-content: center;   /* Tengah secara horizontal (kiri-kanan) */
+  align-items: center;       /* Tengah secara vertikal (atas-bawah) */
+  background: #000000;
   font-family: sans-serif;
-  text-align: center  ;
-  color: white;
-  background: rgb(0, 0, 0);   /* background halaman, ganti sesuka hati */               /* ruang agar background body terlihat */
-
+  overflow: hidden;
 }
 
+/* 2. Styling Canvas (Hapus position: fixed agar nurut sama body) */
 canvas {
-  width: auto;
-  height: auto;
+  display: block;            /* Menghilangkan celah kosong bawaan canvas */
+  /* width & height auto dihapus karena sudah diatur di HTML (960x832) */
 }
 
+/* 3. Tombol Musik (Diposisikan melayang agar tidak menggeser canvas) */
+#music {
+  position: fixed;
+  top: 15px;
+  right: 15px;
+  padding: 8px 15px;
+  cursor: pointer;
+  z-index: 5;                /* Di atas canvas, tapi di bawah layar wellcome */
+}
+
+/* 4. Layar Menu Awal (Dipertahankan karena sudah bagus & di tengah) */
 #wellcome {
   position: fixed;
-  inset: 0;                 /* top, right, bottom, left = 0 */
+  inset: 0;                  /* Memenuhi seluruh layar */
   background: #ffffff;
-  color: rgb(255, 255, 255);       /* solid, bukan transparent / rgba */
-  z-index: 10;             /* di atas canvas */
-  display: flex;             /* nengahin isi */
-  justify-content: center;    /* ikut sama display */
-  flex-direction: column;   /* jarak baris **/
-  align-items: center;      /* buton bulat */
-  z-index: 10; 
-  gap: 15px;             /* di atas canvas */
-  backdrop-filter: blur(5px);
-}
-
-#countdown {
-  font-size: 64px;
-  color: rgb(0, 0, 0);
-  margin: 0;
+  z-index: 10;               /* Selalu di lapisan paling atas */
+  display: flex;
+  flex-direction: column;    /* Menyusun elemen dari atas ke bawah */
+  justify-content: center;
+  align-items: center;
+  gap: 15px;                 /* Jarak antar elemen */
 }
 
 #logo {
-  width: 300px;        /* lebar logo */
-  margin: 50px;
+  width: 300px;
+  margin-bottom: 20px;       /* Margin dikurangi agar tidak terlalu jauh */
 }
 
+/* 5. Input, Select, dan Tombol Mulai (Typo #muali sudah diperbaiki jadi #mulai) */
 #nama,
-#level,
-#muali {
-  width: 260px;             /* lebar sama */
-  height: 48px;             /* tinggi sama */
+#level
+{
+  width: 260px;
+  height: 48px;
   box-sizing: border-box;
   font-size: 18px;
-  border-radius: 0;         /* sudut kotak, tanpa lengkung */
   text-align: center;
+  border-radius: 5px;
 }
+
+#mulai {
+  width: 110px;
+  height: 48px;                                                 
+  font-size: 15px;
+  text-align: center;
+  border-radius: 3px;
+  margin-right: 150px;
+}
+
 
 #nama,
 #level {
   background: rgb(202, 76, 17);
-  color: rgb(255, 255, 255);
+  color: #ffffff;
   border: 2px solid black;
-  border-radius: 5px;
 }
 
 #nama::placeholder {
   color: white;
-  opacity: 1;      /* penting, lihat catatan di bawah */
+  opacity: 1;
 }
 
 #mulai {
@@ -68,13 +83,15 @@ canvas {
   color: white;
   border: 2px solid black;
   cursor: pointer;
-  padding: 10px 20px;
 }
 
-button{
-    border: 20px;
-    cursor: pointer;
+#countdown {
+  font-size: 64px;
+  color: #000000;
+  margin: 0;
 }
+
+
 
 /* #leaderboard {
   width: 260px;

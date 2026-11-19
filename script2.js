@@ -11,10 +11,11 @@ mulai.addEventListener('click', () => {
     level.disabled = true;
     nama.disabled = true;
 
+    // untuk file game
     selectedLevel = level.value;
 
-    
-    playerName = nama.value.trim();
+    // untuk file panel
+    playerNama = nama.value.trim();
 
     let second = 3;
     countdown.textContent = 'Mulai dalam ' + second + '...';

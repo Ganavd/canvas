@@ -85,17 +85,15 @@ let selectedLevel = ''
 const dogs = [];
 
 // drop items
-let radiusRange = 1;
 const items = {};
-const drop = []
 
 
 function hitHeart() {
   player.hp -= 1;
 
   if (player.hp <= 0) {
-    alert('Game Over')
-    location.reload();
+    ctx.fillRect(MAP_WIDTH, 0, SIDE_WIDTH, canvas.height)
+    
   }
 }
 
@@ -132,7 +130,6 @@ const dogCount = {
 
 const spawnDog = [
   [9, 1],   // kanan atas
-  [1, 7],   // kiri bawah
   [9, 7],   // kanan bawah
 ];
 
@@ -189,14 +186,11 @@ function bomB() {
 
 function exployeD(bombX, bombY) {
   let flame = []; 
-  let newRadius = radius;
+  let newRadius = [...radius];
 
   if (collection.tnt > 0) {
     collection.tnt -= 1;
     newRadius.push([0, -2], [0, 2], [-2, 0], [2, 0])
-  }
-  else {
-    newRadius= [radius]
   }
 
   for (const [dx, dy] of newRadius) {
@@ -205,14 +199,13 @@ function exployeD(bombX, bombY) {
 
     const tile = maps?.[y]?.[x];
 
-    if (tile === undefined) continue;
-    if (tile === 2) continue;
+    if (tile === undefined || tile === 2) continue;
     if (tile === 3) {
       collection.wallCrack += 1;
       console.log('softwall hancur di', x, y);
 
       if (Math.random() < 0.9) {
-        const types = ['tnt', 'tnt', 'heart', 'ice'];
+        const types = ['tnt', 'tnt', 'tnt', 'heart', 'ice'];
         const picked = types[Math.floor(Math.random() * types.length)];
         console.log('types:', types, 'picked:', picked);
         items[x + ',' + y] = picked;

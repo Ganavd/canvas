@@ -16,6 +16,7 @@ function drawPanel() {
 
     ctx.fillStyle = '#1b1616'
     ctx.fillRect(MAP_WIDTH, 0, SIDE_WIDTH, canvas.height)
+    
 
     ctx.fillStyle = 'white'
     ctx.font = 'blod 40px sans-serif'

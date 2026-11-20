@@ -1,4 +1,6 @@
 const canvas = document.getElementById('ardev');
+
+
 const ctx = canvas.getContext('2d');
 
 // ukuran per petak ( pixel )
@@ -45,6 +47,12 @@ function loadImage(src) {
   return img;
 }
 
+function drawImageIfReady(image, ...args) {
+  if (image.complete && image.naturalWidth > 0) {
+    ctx.drawImage(image, ...args);
+  }
+}
+
 
 const backgroundImage = loadImage('assets/background.jpg');
 
@@ -77,7 +85,7 @@ const bomm = loadImage('assets/boom.png');
 
 const player = { tileX: 1, tileY: 1, direction: 'down', hp: 3, frozen: false };
 
-const tileImage = { 3: softWall, 4: bomb, 5: bomm }
+const tileImage = { 3: softWall }
 
 let playerNama = '';
 let selectedLevel = ''
@@ -87,14 +95,126 @@ const dogs = [];
 // drop items
 const items = {};
 
+const bombs = {};
+const flames = {};
+
+
+let finalSecond = 0;
+let scoreSaved = false;
+const Waktu = (s) =>
+  String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+
+
+
+function gameOver() {
+  if (!playing) return;
+  playing = false;
+
+  finalSecond = Math.floor((Date.now() - stratTime) / 1000);
+
+
+  const space = canvas.getBoundingClientRect();
+  const popup = document.getElementById('popup')
+  popup.style.left = `${space.left}px`;
+  popup.style.top = `${space.top}px`;
+  popup.style.width = `${space.width}px`;
+  popup.style.height = `${space.height}px`;
+  popup.style.display = 'flex';
+
+  document.getElementById('hasil').textContent =
+    (`Good job ${playerNama}! your time ${Waktu(finalSecond)} with results:`);
+
+  document.getElementById('hasilItem').innerHTML =
+    `<img src="assets/wall_crack.png"> = ${collection.wallCrack} &nbsp;
+     <img src="assets/tnt.png"> = ${collection.tnt} &nbsp;
+     <img src="assets/ice.png"> = ${collection.ice}`;
+
+  drawOver();
+}
+
+
+function drawOver() {
+  const saveButton = document.getElementById('saveBtn');
+  saveButton.disabled = false;
+  saveButton.textContent = 'Save Score';
+
+  saveButton.onclick = () => {
+    if (scoreSaved) return;
+
+    const scores = JSON.parse(localStorage.getItem('scores') || '[]');
+    scores.push({
+      nama: playerNama || 'Player',
+      detik: finalSecond,
+      wallcrack: collection.wallCrack,
+      tnt: collection.tnt,
+      ice: collection.ice,
+    });
+    localStorage.setItem('scores', JSON.stringify(scores));
+    scoreSaved = true;
+    saveButton.disabled = true;
+    saveButton.textContent = 'Score Saved';
+  };
+
+  document.getElementById('lbBtn').onclick = () => {
+    document.getElementById('boxOver').style.display = 'none';
+    document.getElementById('boxLb').style.display = 'block';
+    renderLeaderboard();
+  };
+
+  document.getElementById('resetBtn').onclick = () => {
+    localStorage.removeItem('scores');
+    renderLeaderboard();
+
+
+      setTimeout(location.reload(), 2000)
+      
+  };
+
+  document.getElementById('againBtn').onclick = () => {
+    location.reload();
+  };
+}
+
+function renderLeaderboard() {
+  const table = document.getElementById('lbTable');
+  const scores = JSON.parse(localStorage.getItem('scores') || '[]');
+  const headings = ['#', 'Player', 'Time', 'Walls', 'TNT', 'Ice'];
+  table.replaceChildren();
+
+  const header = table.createTHead().insertRow();
+  for (const heading of headings) {
+    const cell = document.createElement('th');
+    cell.textContent = heading;
+    header.appendChild(cell);
+  }
+
+  const body = table.createTBody();
+  scores
+    .slice()
+    .sort((a, b) => b.detik - a.detik)
+    .forEach((score, index) => {
+      const row = body.insertRow();
+      const values = [
+        index + 1,
+        score.nama,
+        Waktu(score.detik),
+        score.wallcrack,
+        score.tnt,
+        score.ice,
+      ];
+      for (const value of values) {
+        row.insertCell().textContent = value;
+      }
+    });
+}
+
+
 
 function hitHeart() {
   player.hp -= 1;
 
-  if (player.hp <= 0) {
-    ctx.fillRect(MAP_WIDTH, 0, SIDE_WIDTH, canvas.height)
-    
-  }
+
+  if (player.hp <= 0) gameOver()
 }
 
 function collecItems() {
@@ -104,19 +224,19 @@ function collecItems() {
 
   delete items[key]
 
+  // collecItems, setelah collection[type] += 1;
+  if (type === 'tnt') collection.tntTotal += 1;
+
 
   if (type === 'heart') { hitHeart(); return; }
 
   collection[type] += 1;
 
-  if (type === 'tnt') { radiusRange = 2 }
-
   if (type === 'ice') {
-    player.frozen = true
+    player.frozen = true;
+    setTimeout(() => { player.frozen = false }, 5000)
 
   }
-
-  setTimeout(() => { player.frozen = false }, 5000)
 }
 
 
@@ -131,6 +251,7 @@ const dogCount = {
 const spawnDog = [
   [9, 1],   // kanan atas
   [9, 7],   // kanan bawah
+  [1, 7],   // kiri bawah
 ];
 
 
@@ -144,15 +265,42 @@ setInterval(() => {
 }, 400)
 
 
+
 let stratTime = 0;
 let playing = false;
+
+let countText = '';
+
+
+
+function startCountdown() {
+  let steps = ['3', '2', '1', 'GO!']
+  let i = 0;
+
+  countText = steps[0];
+  draw()
+
+  const timer = setInterval(() => {
+    i += 1;
+
+    if (i < steps.length) {
+      countText = steps[i]
+      draw()
+    }
+    else {
+      clearInterval(timer)
+      countText = '';
+      startGame()
+    }
+  }, 1000)
+
+}
 
 
 
 
 function startGame() {
-
-
+  playing = true;
   stratTime = Date.now();
 
   const total = dogCount[selectedLevel];
@@ -164,7 +312,6 @@ function startGame() {
     moveDog(dog);
   }
 
-  playing = true;
   setInterval(draw, 100);
 }
 
@@ -178,14 +325,18 @@ const radius = [
 function bomB() {
   const bombX = player.tileX;
   const bombY = player.tileY;
+  const key = bombX + ',' + bombY;
 
-  maps[bombY][bombX] = 4;
+  if (bombs[key]) return;
+  bombs[key] = true;
   setTimeout(() => exployeD(bombX, bombY), 3000);
 
 }
 
 function exployeD(bombX, bombY) {
-  let flame = []; 
+
+
+  let flame = [];
   let newRadius = [...radius];
 
   if (collection.tnt > 0) {
@@ -202,33 +353,30 @@ function exployeD(bombX, bombY) {
     if (tile === undefined || tile === 2) continue;
     if (tile === 3) {
       collection.wallCrack += 1;
-      console.log('softwall hancur di', x, y);
-
+    
+      maps[y][x] = 0;
       if (Math.random() < 0.9) {
         const types = ['tnt', 'tnt', 'tnt', 'heart', 'ice'];
-        const picked = types[Math.floor(Math.random() * types.length)];
-        console.log('types:', types, 'picked:', picked);
-        items[x + ',' + y] = picked;
+        items[x + ',' + y] = types[Math.floor(Math.random() * types.length)];
       }
     }
+    
 
-    maps[y][x] = 5;
-    flame.push([x, y]);
+    const key = x + ',' + y;
+    flames[key] = (flames[key] || 0) + 1;
+    flame.push(key);
   }
-  // DAMAGE BOOM
-  if (maps[player.tileY][player.tileX] === 5)
-    hitHeart();
+
+  if (flames[player.tileX + ',' + player.tileY]) hitHeart();
+
   draw()
-
-
-
   setTimeout(() => {
-    for (const [x, y] of flame) maps[y][x] = 0;
+    for (const key of flame) {
+      flames[key] -= 1;
+      if(flames[key] <= 0) delete flames[key];
+      }
     draw();
   }, 500);
-
-
-
 }
 
 function botDog(dog) {
@@ -264,6 +412,7 @@ function botDog(dog) {
 
 
 function moveDog(dog) {
+  if (!playing) return;
 
   const position = ['up', 'down', 'right', 'left'];
   let select = position[Math.floor(Math.random() * 4)];
@@ -282,14 +431,15 @@ function moveDog(dog) {
 
   dog.direction = select;
 
-  if (maps[nextY][nextX] < 2) {
+  const blocked = maps[nextY][nextX] >= 2 || bombs[nextX + ',' + nextY]
+  if (!blocked)
+  {
     dog.tileX = nextX;
     dog.tileY = nextY;
   }
 
   if (player.tileX === dog.tileX && player.tileY === dog.tileY) {
-    alert('Terkena Gigitan Anjing')
-    location.reload()
+    gameOver()
     return;
   }
 
@@ -300,50 +450,72 @@ function moveDog(dog) {
 
 
 function draw() {
+  drawImageIfReady(backgroundImage, 0, 0, MAP_WIDTH, canvas.height);
 
-  ctx.drawImage(backgroundImage, 0, 0, MAP_WIDTH, canvas.height);
-
+  // tembok lunak
   for (let row = 0; row < maps.length; row++) {
     for (let col = 0; col < maps[row].length; col++) {
-      const image = tileImage[maps[row][col]]
+      const image = tileImage[maps[row][col]];
       if (image) {
-
-        let size = TILE_SIZE;
-
-        if (maps[row][col] === 4 && !bombBig) {
-          size = TILE_SIZE * 0.7
-        }
-
-        const offset = (TILE_SIZE - size) / 2;
-        ctx.drawImage(image, col * TILE_SIZE + offset, row * TILE_SIZE + offset, size, size);
-
+        drawImageIfReady(image, col * TILE_SIZE, row * TILE_SIZE, TILE_SIZE, TILE_SIZE);
       }
     }
   }
 
-
-  for (const dog of dogs) {
-    ctx.drawImage(dogImage[dog.direction], dog.tileX * TILE_SIZE, dog.tileY * TILE_SIZE, TILE_SIZE, TILE_SIZE)
+  // api (paling bawah)
+  for (const key in flames) {
+    const [x, y] = key.split(',').map(Number);
+    drawImageIfReady(bomm, x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
   }
 
-  ctx.drawImage(playerImage[player.direction], player.tileX * TILE_SIZE, player.tileY * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+  // bom (di atas api)
+  for (const key in bombs) {
+    const [x, y] = key.split(',').map(Number);
+    const size = bombBig ? TILE_SIZE : TILE_SIZE * 0.7;
+    const offset = (TILE_SIZE - size) / 2;
+    drawImageIfReady(bomb, x * TILE_SIZE + offset, y * TILE_SIZE + offset, size, size);
+  }
 
-
+  // item
   for (const key in items) {
-    const [x, y] = key.split(',');
-    const img = itemImage[items[key]]
-
+    const [x, y] = key.split(',').map(Number);
     const size = 44;
     const offset = (TILE_SIZE - size) / 2;
-
-    ctx.drawImage(img, x * TILE_SIZE + offset, y * TILE_SIZE + offset, size, size)
+    drawImageIfReady(itemImage[items[key]], x * TILE_SIZE + offset, y * TILE_SIZE + offset, size, size);
   }
 
+  // anjing
+  for (const dog of dogs) {
+    drawImageIfReady(dogImage[dog.direction], dog.tileX * TILE_SIZE, dog.tileY * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+  }
+
+  // player (paling atas)
+  drawImageIfReady(playerImage[player.direction], player.tileX * TILE_SIZE, player.tileY * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+
+  
+  // ini es
   if (player.frozen === true) {
     ctx.fillStyle = 'rgba(0, 149, 255, 0.45)';
     ctx.fillRect(player.tileX * TILE_SIZE, player.tileY * TILE_SIZE, TILE_SIZE, TILE_SIZE)
   }
-  drawPanel()
+
+
+  if (countText) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.53)';
+    ctx.fillRect(0, 0, MAP_WIDTH, canvas.height);
+
+    ctx.fillStyle = 'white';
+    ctx.font = 'bold 140px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(countText, MAP_WIDTH / 2, canvas.height / 2);
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+  }
+
+
+  drawPanel();
 }
 
 
@@ -387,7 +559,8 @@ document.addEventListener('keydown', (event) => {
 
 
   // dari value awal 1:1, bergerak misal kiri kurang i x-1 maka value 0:1 , di kondisikan [1][0] baris kolom. ketemulah nilai 2, validasi gagal karena nilai bukan kurang 2. di kembalikan valuenya
-  if (maps[nextTileY][nextTileX] < 2) {
+  const blocked = maps[nextTileY][nextTileX] >= 2 || bombs[nextTileX + ',' + nextTileY];
+if (!blocked) {
     player.tileX = nextTileX;
     player.tileY = nextTileY;
     collecItems();

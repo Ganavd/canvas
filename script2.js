@@ -1,36 +1,51 @@
 const wellcome = document.getElementById('wellcome')
 const mulai = document.getElementById('mulai')
-const countdown = document.getElementById('countdown')
+const instruction = document.getElementById('instruction')
+const popupIns = document.getElementById('popup-ins')
+const closeIns = document.getElementById('close-ins')
 const level = document.getElementById('level');
 const nama = document.getElementById('nama');
 
+function closeInstruction() {
+    popupIns.classList.remove('is-open');
+    popupIns.setAttribute('aria-hidden', 'true');
+}
 
+instruction.addEventListener('click', () => {
+    popupIns.classList.add('is-open');
+    popupIns.setAttribute('aria-hidden', 'false');
+});
+
+closeIns.addEventListener('click', closeInstruction);
+
+popupIns.addEventListener('click', (event) => {
+    if (event.target === popupIns) closeInstruction();
+});
+
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && popupIns.classList.contains('is-open')) {
+        closeInstruction();
+    }
+});
+
+function mulaiGame() {
+    wellcome.style.display = 'none';
+    canvas.style.display = 'block';
+    startCountdown();
+}
 
 mulai.addEventListener('click', () => {
-    mulai.disabled = true;
-    level.disabled = true;
-    nama.disabled = true;
-
-    // untuk file game
     selectedLevel = level.value;
-
-    // untuk file panel
     playerNama = nama.value.trim();
 
-    let second = 3;
-    countdown.textContent = 'Mulai dalam ' + second + '...';
-    
-    const timer = setInterval(() => {
-        second -= 1;
-        
-        if (second > 0) {
-            countdown.textContent = 'Mulai dalam ' + second + '...';
-            
-        }else {
-            clearInterval(timer);
-            wellcome.style.display = 'none';
-            canvas.style.display = 'block';
-            startGame()
-        }
-    }, 1000)
-})
+    if (selectedLevel === '' || playerNama === '' ) {
+    alert('Masukan Nama dan Pilih Level')
+    return;
+    }
+
+    sessionStorage.setItem('nama', playerNama);
+    sessionStorage.setItem('level', selectedLevel);
+
+    mulaiGame();
+});
+

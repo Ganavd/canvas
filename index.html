@@ -16,36 +16,57 @@
     <div id="wellcome">
         <img id="logo" src="assets/logo.png" alt="Boomberman">
 
-        <input id="nama" placeholder="masukan Nama" maxlength="15">
+        <input id="nama" placeholder="Input Username" maxlength="9">
 
-        <select id="level">
+        <select id="level"> 
+            <option value="" disabled selected hidden>Select Level</option>
             <option value="Easy">Easy</option>
-            <option value="Medium" selected>Medium</option>
+            <option value="Medium">Medium</option>
             <option value="Hard">Hard</option>
         </select>
 
-        <button id="mulai">Play Game</button>
-        <p id="countdown"></p>
+        <div class="menu-actions">
+            <button id="mulai" type="button">Play Game</button>
+            <button id="instruction" type="button">Instruction</button>
+        </div>
 
-        <button id="instruction">instruction</button>
-
-        <div id="popup-ins" class="popup-overlay">
-            <div id="popup-box">
-                <span id="close-ins" class="close">&times
-        <h1>How to play game</h1>
-        <ol class="aturan">
-            <li> Input Username</li>
-            <li> Put the bomb</li>
-            <li> Blow up as many walls as possible</li>
-            <li> Blow up enemy</li>
-            <li> Enjoy!</li>
-        </ol> 
-
+        <div id="popup-ins" class="popup-overlay" aria-hidden="true">
+            <div id="popup-box" role="dialog" aria-modal="true" aria-labelledby="instruction-title">
+                <button id="close-ins" class="close" type="button" aria-label="Close instructions">&times;</button>
+                <h1 id="instruction-title">How to play</h1>
+                <ol class="aturan">
+                    <li>Input your username.</li>
+                    <li>Place a bomb.</li>
+                    <li>Destroy as many walls as possible.</li>
+                    <li>Defeat the enemy.</li>
+                    <li>Enjoy the game!</li>
+                </ol>
+            </div>
+        </div>
+    </div>
     </div>
 
     <canvas id="ardev" width="960" height="832" style="display: none;"></canvas>
+    <div id="popup">
+        <div id="boxOver">
+            <h1>Game Over!</h1>
+            <p id="hasil"></p>
+            <p id="hasilItem"></p>
+            <button id="saveBtn" class="red">Save Score</button>
+            <button id="lbBtn" class="blue">Leaderboards</button>
+        </div>
+
+        <div id="boxLb" style="display:none;">
+            <h1>Leaderboards</h1>
+            <table id="lbTable"></table>
+            <button id="againBtn" class="red">Play Again</button>
+            <button id="resetBtn" class="blue">Reset</button>
+        </div>
+    </div>
+    
 
     <button id="music"> Play Musik </button>
+
 
 </body>
 <script src="script1.js"></script>

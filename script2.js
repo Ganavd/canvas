@@ -5,6 +5,7 @@ const popupIns = document.getElementById('popup-ins')
 const closeIns = document.getElementById('close-ins')
 const level = document.getElementById('level');
 const nama = document.getElementById('nama');
+const musik = document.getElementById('music');
 
 function closeInstruction() {
     popupIns.classList.remove('is-open');
@@ -22,8 +23,13 @@ popupIns.addEventListener('click', (event) => {
     if (event.target === popupIns) closeInstruction();
 });
 
-document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && popupIns.classList.contains('is-open')) {
+musik.addEventListener('click', () => {
+    const Audio = new Audio('audio/musik.mp3')
+    console.log('Musikkkk, click to pause and play again, refresh to restart')
+})
+
+document.addEventListener('keydown', () => {
+    if (popupIns.classList.contains('is-open')) {
         closeInstruction();
     }
 });

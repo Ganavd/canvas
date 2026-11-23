@@ -1,32 +1,26 @@
-/* 1. Mengatur layar utama agar game (canvas) selalu di tengah */
 body {
   margin: 0;
   height: 100vh;
-  /* Wajib: membuat tinggi body penuh seukuran layar */
   display: flex;
-  /* Mengaktifkan mode Flexbox untuk menengahkan */
   justify-content: center;
-  /* Tengah secara horizontal (kiri-kanan) */
   align-items: center;
-  /* Tengah secara vertikal (atas-bawah) */
   background: #000000;
   font-family: sans-serif;
   overflow: hidden;
 }
 
-/* 2. Styling Canvas (Hapus position: fixed agar nurut sama body) */
 canvas {
   display: block;
-  /* Menghilangkan celah kosong bawaan canvas */
-  /* width & height auto dihapus karena sudah diatur di HTML (960x832) */
 }
 
 #popup {
+  width: 924px;
+  height: 576px;
   display: none;
   position: fixed;
   box-sizing: border-box;
   overflow: auto;
-  background: #333;
+  background: #333232;
   color: white;
   font-family: sans serif;
   text-align: center;
@@ -58,6 +52,26 @@ canvas {
   margin: 8px 4px;
 }
 
+#popupPaused {
+  width: 924px;
+  height: 576px;
+  display: none;
+  position: fixed;
+  flex-direction: column;
+  background: #000000c0;
+  color: white;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+
+#popupPaused h1,
+#popupPaused p {
+  margin: 0;
+}
+
+
+
 .red {
   background: #c83200;
 }
@@ -76,8 +90,6 @@ canvas {
   border-bottom: 1px solid #666;
 }
 
-
-/* 3. Tombol Musik (Diposisikan melayang agar tidak menggeser canvas) */
 #music {
   position: fixed;
   top: 15px;
@@ -85,24 +97,18 @@ canvas {
   padding: 8px 15px;
   cursor: pointer;
   z-index: 5;
-  /* Di atas canvas, tapi di bawah layar wellcome */
 }
 
-/* 4. Layar Menu Awal (Dipertahankan karena sudah bagus & di tengah) */
 #wellcome {
   position: fixed;
   inset: 0;
-  /* Memenuhi seluruh layar */
   background: #ffffff;
   z-index: 10;
-  /* Selalu di lapisan paling atas */
   display: flex;
   flex-direction: column;
-  /* Menyusun elemen dari atas ke bawah */
   justify-content: center;
   align-items: center;
   gap: 15px;
-  /* Jarak antar elemen */
 }
 
 .menu-actions {
@@ -114,10 +120,8 @@ canvas {
 #logo {
   width: 300px;
   margin-bottom: 20px;
-  /* Margin dikurangi agar tidak terlalu jauh */
 }
 
-/* 5. Input, Select, dan Tombol Mulai (Typo #muali sudah diperbaiki jadi #mulai) */
 #nama,
 #level {
   width: 260px;

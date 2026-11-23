@@ -98,31 +98,80 @@ const items = {};
 const bombs = {};
 const flames = {};
 
+let bombBig = true;
+
+let stratTime = 0;
+
+let pauseStart = 0;
+let pauseTotal = 0;
+
+let playing = false;
+
+let countText = '';
 
 let finalSecond = 0;
+
 let scoreSaved = false;
+
 const Waktu = (s) =>
   String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
 
 
+function winner() {
+  return !maps.some(row => row.includes(3))
+}
 
-function gameOver() {
+let paused = false;
+
+function gamePaused() {
+  if (!playing) return;
+  paused = !paused;
+
+  if (paused) {
+    pauseStart = Date.now()
+  } else {
+    pauseTotal += Date.now() - pauseStart;
+  }
+
+  document.getElementById('popupPaused').style.display = paused ? 'flex' : 'none';
+}
+
+function getTimeout(fn, ms) {
+  let sisa = ms
+
+  const timer = setInterval(() => {
+    if (paused) return;
+
+
+    sisa -= 100
+    if (sisa <= 0) {
+      clearInterval(timer)
+      fn();
+    }
+  }, 100)
+}
+
+function time() {
+  const now = paused ? pauseStart : Date.now();
+  return Math.floor((now - stratTime - pauseTotal) / 1000)
+}
+
+
+function gameOver(win = false) {
   if (!playing) return;
   playing = false;
 
-  finalSecond = Math.floor((Date.now() - stratTime) / 1000);
+  finalSecond = time()
+  document.getElementById('popup').style.display = 'flex';
 
 
-  const space = canvas.getBoundingClientRect();
-  const popup = document.getElementById('popup')
-  popup.style.left = `${space.left}px`;
-  popup.style.top = `${space.top}px`;
-  popup.style.width = `${space.width}px`;
-  popup.style.height = `${space.height}px`;
-  popup.style.display = 'flex';
+  document.getElementById('judul').textContent = win
+    ? 'Game Winner!'
+    : 'Game Over!'
 
-  document.getElementById('hasil').textContent =
-    (`Good job ${playerNama}! your time ${Waktu(finalSecond)} with results:`);
+  document.getElementById('hasil').textContent = win
+    ? `Nice, ${playerNama}! your time ${Waktu(finalSecond)} with results:`
+    : `Good job, ${playerNama}! your time ${Waktu(finalSecond)} with results:`
 
   document.getElementById('hasilItem').innerHTML =
     `<img src="assets/wall_crack.png"> = ${collection.wallCrack} &nbsp;
@@ -164,10 +213,8 @@ function drawOver() {
   document.getElementById('resetBtn').onclick = () => {
     localStorage.removeItem('scores');
     renderLeaderboard();
+    location.reload()
 
-
-      setTimeout(location.reload(), 2000)
-      
   };
 
   document.getElementById('againBtn').onclick = () => {
@@ -178,7 +225,7 @@ function drawOver() {
 function renderLeaderboard() {
   const table = document.getElementById('lbTable');
   const scores = JSON.parse(localStorage.getItem('scores') || '[]');
-  const headings = ['#', 'Player', 'Time', 'Walls', 'TNT', 'Ice'];
+  const headings = ['#', 'Player', 'Time', 'WallCrack', 'TNT', 'Ice'];
   table.replaceChildren();
 
   const header = table.createTHead().insertRow();
@@ -225,21 +272,14 @@ function collecItems() {
   delete items[key]
 
   // collecItems, setelah collection[type] += 1;
-  if (type === 'tnt') collection.tntTotal += 1;
-
-
-  if (type === 'heart') { hitHeart(); return; }
-
-  collection[type] += 1;
-
+  if (type === 'tnt') collection.tnt += 1;
+  if (type === 'heart') hitHeart();
   if (type === 'ice') {
     player.frozen = true;
-    setTimeout(() => { player.frozen = false }, 5000)
+    getTimeout(() => { player.frozen = false }, 5000)
 
   }
 }
-
-
 
 
 // level option
@@ -255,21 +295,9 @@ const spawnDog = [
 ];
 
 
-
-
-
-let bombBig = true;
-
 setInterval(() => {
   bombBig = !bombBig
 }, 400)
-
-
-
-let stratTime = 0;
-let playing = false;
-
-let countText = '';
 
 
 
@@ -301,7 +329,9 @@ function startCountdown() {
 
 function startGame() {
   playing = true;
+
   stratTime = Date.now();
+  pauseTotal = 0
 
   const total = dogCount[selectedLevel];
   spawnDog.sort(() => Math.random() - 0.5)
@@ -312,9 +342,8 @@ function startGame() {
     moveDog(dog);
   }
 
-  setInterval(draw, 100);
+  setInterval(draw, 100)
 }
-
 
 const radius = [
   [0, 0], [0, -1], [0, 1], [-1, 0], [1, 0]
@@ -329,18 +358,23 @@ function bomB() {
 
   if (bombs[key]) return;
   bombs[key] = true;
-  setTimeout(() => exployeD(bombX, bombY), 3000);
+  collection.tnt -= 1
+  if (collection.tnt -1) collection.tnt = 0;
+  getTimeout(() => exployeD(bombX, bombY, key), 5000);
+  // loop waktu
+
 
 }
 
-function exployeD(bombX, bombY) {
+function exployeD(bombX, bombY, key) {
 
+  delete bombs[key]
 
   let flame = [];
   let newRadius = [...radius];
 
   if (collection.tnt > 0) {
-    collection.tnt -= 1;
+
     newRadius.push([0, -2], [0, 2], [-2, 0], [2, 0])
   }
 
@@ -353,14 +387,14 @@ function exployeD(bombX, bombY) {
     if (tile === undefined || tile === 2) continue;
     if (tile === 3) {
       collection.wallCrack += 1;
-    
+
       maps[y][x] = 0;
       if (Math.random() < 0.9) {
         const types = ['tnt', 'tnt', 'tnt', 'heart', 'ice'];
         items[x + ',' + y] = types[Math.floor(Math.random() * types.length)];
       }
     }
-    
+
 
     const key = x + ',' + y;
     flames[key] = (flames[key] || 0) + 1;
@@ -370,14 +404,21 @@ function exployeD(bombX, bombY) {
   if (flames[player.tileX + ',' + player.tileY]) hitHeart();
 
   draw()
-  setTimeout(() => {
+
+  getTimeout(() => {
     for (const key of flame) {
       flames[key] -= 1;
-      if(flames[key] <= 0) delete flames[key];
-      }
+      if (flames[key] <= 0) delete flames[key];
+
+    }
     draw();
+
+    if (winner()) gameOver(true);
+
   }, 500);
+
 }
+
 
 function botDog(dog) {
 
@@ -412,7 +453,7 @@ function botDog(dog) {
 
 
 function moveDog(dog) {
-  if (!playing) return;
+
 
   const position = ['up', 'down', 'right', 'left'];
   let select = position[Math.floor(Math.random() * 4)];
@@ -432,19 +473,20 @@ function moveDog(dog) {
   dog.direction = select;
 
   const blocked = maps[nextY][nextX] >= 2 || bombs[nextX + ',' + nextY]
-  if (!blocked)
-  {
+  if (!blocked) {
     dog.tileX = nextX;
     dog.tileY = nextY;
   }
 
   if (player.tileX === dog.tileX && player.tileY === dog.tileY) {
-    gameOver()
-    return;
+    hitHeart();
   }
 
+
+
   // eror to much recursion artinya pemanggil nekan terus harus ada () => untuk jeda setelah manggil.
-  setTimeout(() => moveDog(dog), target ? 500 : 1100)
+  getTimeout(() => moveDog(dog), target ? 500 : 1100)
+  //loop waktu
 }
 
 
@@ -492,7 +534,7 @@ function draw() {
   // player (paling atas)
   drawImageIfReady(playerImage[player.direction], player.tileX * TILE_SIZE, player.tileY * TILE_SIZE, TILE_SIZE, TILE_SIZE);
 
-  
+
   // ini es
   if (player.frozen === true) {
     ctx.fillStyle = 'rgba(0, 149, 255, 0.45)';
@@ -522,8 +564,12 @@ function draw() {
 
 document.addEventListener('keydown', (event) => {
 
-  console.log('tombol:', event.code, 'playing:', playing, 'frozen:', player.frozen);
-  if (!playing) return;
+  if (event.code === 'Escape') {
+    if (playing) gamePaused()
+    return;
+  }
+
+  if (!playing || paused) return;
   if (player.frozen) return;
 
 
@@ -560,7 +606,7 @@ document.addEventListener('keydown', (event) => {
 
   // dari value awal 1:1, bergerak misal kiri kurang i x-1 maka value 0:1 , di kondisikan [1][0] baris kolom. ketemulah nilai 2, validasi gagal karena nilai bukan kurang 2. di kembalikan valuenya
   const blocked = maps[nextTileY][nextTileX] >= 2 || bombs[nextTileX + ',' + nextTileY];
-if (!blocked) {
+  if (!blocked) {
     player.tileX = nextTileX;
     player.tileY = nextTileY;
     collecItems();

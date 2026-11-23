@@ -4,9 +4,6 @@ const collection = {
     ice: 0,
 }
 
-
-
-
 function drawPanel() {
 
     const vault = [
@@ -18,7 +15,6 @@ function drawPanel() {
     ctx.fillStyle = '#1b1616'
     ctx.fillRect(MAP_WIDTH, 0, SIDE_WIDTH, canvas.height)
         
-
     ctx.fillStyle = 'white'
     ctx.font = 'bold 30px sans-serif'
     ctx.fillText('BOMSKUY', MAP_WIDTH + 30, 40)
@@ -27,7 +23,7 @@ function drawPanel() {
     ctx.fillText(`Player     : ${playerNama}`, MAP_WIDTH + 20, 80)
     ctx.fillText(`Level      : ${selectedLevel}`, MAP_WIDTH + 20, 110)
 
-    const second = playing ? Math.floor((Date.now() - stratTime) / 1000): 0;
+    const second = playing ? time() : finalSecond   
     const minute = Math.floor(second / 60);
     ctx.fillText(`Waktu     : ${minute}:${String(second % 60).padStart(2, '0')}`, MAP_WIDTH + 20, 140);
 
@@ -42,6 +38,4 @@ function drawPanel() {
         drawImageIfReady(vault[i].img, MAP_WIDTH + 20, y, 50, 50)
         ctx.fillText(`= ${vault[i].value}`, MAP_WIDTH + 120, y + 40, 100)
     }
-
-
 }

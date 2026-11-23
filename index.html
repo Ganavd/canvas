@@ -18,7 +18,7 @@
 
         <input id="nama" placeholder="Input Username" maxlength="9">
 
-        <select id="level"> 
+        <select id="level">
             <option value="" disabled selected hidden>Select Level</option>
             <option value="Easy">Easy</option>
             <option value="Medium">Medium</option>
@@ -46,24 +46,31 @@
     </div>
     </div>
 
-    <canvas id="ardev" width="960" height="832" style="display: none;"></canvas>
-    <div id="popup">
-        <div id="boxOver">
-            <h1>Game Over!</h1>
-            <p id="hasil"></p>
-            <p id="hasilItem"></p>
-            <button id="saveBtn" class="red">Save Score</button>
-            <button id="lbBtn" class="blue">Leaderboards</button>
-        </div>
 
-        <div id="boxLb" style="display:none;">
-            <h1>Leaderboards</h1>
-            <table id="lbTable"></table>
-            <button id="againBtn" class="red">Play Again</button>
-            <button id="resetBtn" class="blue">Reset</button>
+        <canvas id="ardev"></canvas>
+        <div id="popup" class="overlay"> 
+            <div id="boxOver">
+                <h1 id="judul"></h1>
+                <p id="hasil"></p>
+                <p id="hasilItem"></p>
+                <button id="saveBtn" class="red">Save Score</button>
+                <button id="lbBtn" class="blue">Leaderboards</button>
+            </div>
+
+            <div id="boxLb" style="display:none;">
+                <h1>Leaderboards</h1>
+                <table id="lbTable"></table>
+                <button id="againBtn" class="red">Play Again</button>
+                <button id="resetBtn" class="blue">Reset</button>
+            </div>
         </div>
-    </div>
-    
+        
+        <div id="popupPaused">
+            <h1>Game Paused!</h1>
+            <p>Press Esc to continue</p>
+        </div>
+        
+
 
     <button id="music"> Play Musik </button>
 

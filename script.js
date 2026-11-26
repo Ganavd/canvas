@@ -23,6 +23,7 @@ const sunIcon = loadImage('assets/General/Sun.png')
 const lawn = loadImage('assets/General/lawnmowerIdle.gif')
 const peaBall = loadImage('assets/General/Pea.png')
 const iceBall = loadImage('assets/General/IcePea.png')
+const zombie = loadImage('assets/Plants/Zombie/frame_03_delay-0.05s.gif')
 
 
 const plantImages = {
@@ -30,6 +31,7 @@ const plantImages = {
     shooter: loadImage('assets/Plants/PeaShooter/frame_09_delay-0.12s.gif'),
     nut: loadImage('assets/Plants/WallNut/frame_00_delay-0.12s.gif'),
     freze: loadImage('assets/Plants/IcePea/frame_02_delay-0.12s.gif')
+
 }
 
 const seedImages = {
@@ -66,16 +68,37 @@ const plants = Array.from(
 
 const sunSize = 36;
 const sunValue = 25;
-const fallingSuns = [];
+const sunPush = [];
 const lawnMowerX = [30, 30, 30, 30, 30]
 
 let sunTotal = 50;
 let draging = null;
 let pointer = { x: 0, y: 0 }
 
+const cellW = board.width / board.cols;
+const cellH = board.height / board.rows;
+
+let last = performance.now()
+let lastSunSpawn = performance.now()
+
+const peas = [];
+const peaSpeed = 300;
+const intervalShooter = 2;
+
+const zombies = [];
+const zombieBiteInterval = 1
+const zombieSpeed = 30;
+const zombieBite = {
+    nut: 20,
+    flower: 40,
+    shooter: 40,
+    freze: 40
+}
+let lastZombie = performance.now()
+
 
 function spawnSun() {
-    fallingSuns.push({
+    sunPush.push({
         x: board.x + Math.random() * (board.width - sunSize),
         y: board.y - sunSize,
         targetY: board.y + Math.random() * (board.height - sunSize)
@@ -83,27 +106,34 @@ function spawnSun() {
 }
 
 spawnSun()
+spawnSun()
 
 
-const cellW = board.width / board.cols;
-const cellH = board.height / board.rows;
+function spawnZombie() {
+    zombies.push({
+        x: canvas.width,
+        row: Math.floor(Math.random() * board.rows),
+        health: 35,
+        maxHealth: 35,
+        slowTimer: 0
+    })
+}
 
-let last = performance.now()
-lastSunSpawn = performance.now()
-
-const peas = [];
-const peaSpeed = 300;
-const intervalShooter = 2;
 
 function gameLoop(now) {
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now
 
-
     if (now - lastSunSpawn >= 3000) {
         spawnSun();
         lastSunSpawn = now;
     }
+
+    if (now - lastZombie >= 5000) {
+        spawnZombie()
+        lastZombie = now;
+    }
+
 
 
     plants.forEach((rowArr, row) => rowArr.forEach((plant, col) => {
@@ -111,11 +141,10 @@ function gameLoop(now) {
 
         plant.timer += dt;
 
-
         if (plant.type === "flower" && plant.timer >= 10) {
             plant.timer -= 10;
             const y = board.y + row * cellH + 10;
-            fallingSuns.push({
+            sunPush.push({
                 x: board.x + col * cellW + (cellW - sunSize) / 2,
                 y: y,
                 targetY: y + 35
@@ -137,20 +166,127 @@ function gameLoop(now) {
 
 
     // gerakan sun
-    for (const drop of fallingSuns) {
+    for (const drop of sunPush) {
         drop.y = Math.min(drop.y + 70 * dt, drop.targetY)
     }
 
 
+    const zombieWidth = cellW - 10;
+
     // gerakan ball
-for (const p of peas) p.x += peaSpeed * dt;
     for (let i = peas.length - 1; i >= 0; i--) {
-        if (peas[i].x > board.x + board.width) peas.splice(i, 1)
+
+        const p = peas[i];
+        p.x += peaSpeed * dt;
+
+        const peaLeft = p.x - 5;
+        const peaRight = peaLeft + 20;
+
+
+        const hitIndex = zombies.findIndex(z =>
+            z.row === p.row &&
+            peaLeft < z.x + zombieWidth &&
+            peaRight > z.x
+        );
+
+
+        if (hitIndex !== -1) {
+            const z = zombies[hitIndex];
+
+            if (p.type === "freze") {
+                z.health -= 5;
+                z.slowTimer = Math.max(z.slowTimer, 2);
+            } else {
+                z.health -= 7;
+            }
+
+            peas.splice(i, 1);
+
+            if (z.health <= 0) {
+                zombies.splice(hitIndex, 1);
+                continue;
+            }
+
+        }
+
+        if (p.x > canvas.width) peas.splice(i, 1)
+    }
+
+
+    // zombie
+
+
+    for (const z of zombies) {
+
+        if (z.attacking) {
+            const targetPlant = plants[z.row][z.targetCol];
+
+            if (!targetPlant) {
+                z.attacking = false;
+                z.targetCol = null;
+                z.attackTimer = 0;
+            } else {
+                z.attackTimer += dt;
+
+                if (z.attackTimer >= zombieBiteInterval) {
+                    z.attackTimer -= zombieBiteInterval;
+                    targetPlant.health -= zombieBite[targetPlant.type];
+                    if (targetPlant.health <= 0) {
+                        plants[z.row][z.targetCol] = null;
+                        z.attacking = false;
+                        z.targetCol = null;
+                        z.attackTimer = 0;
+                    }
+                }
+
+                if (z.attacking) continue;
+            }
+        }
+
+
+        const sedangSlow = z.slowTimer > 0;
+        z.slowTimer = Math.max(0, z.slowTimer - dt);
+
+        const step = zombieSpeed * (sedangSlow ? 0.5 : 1) * dt;
+        let menyentuhTanaman = false;
+
+        const zombieWidth = cellW - 10;
+        const posisiSeterusnya = z.x - step;
+
+        for (let col = 0; col < board.cols; col++) {
+            if (plants[z.row][col] === null) continue;
+
+
+            const plantLeft = board.x + col * cellW;
+            const plantRight = plantLeft + cellW;
+
+            const overLapSekarang =
+                z.x < plantRight &&
+                z.x + zombieWidth > plantLeft;
+
+            const overLapSetelahBergerak =
+                posisiSeterusnya < plantRight &&
+                posisiSeterusnya + zombieWidth > plantLeft
+
+            if (overLapSekarang || overLapSetelahBergerak) {
+                z.attacking = true;
+                z.targetCol = col;
+                z.attackTimer = 0
+                menyentuhTanaman = true;
+                break;
+            }
+
+        }
+
+        if (!menyentuhTanaman && !z.attacking) {
+            z.x -= step;
+        }
     }
 
     draw()
     requestAnimationFrame(gameLoop)
 }
+
 requestAnimationFrame(gameLoop)
 
 
@@ -181,8 +317,8 @@ canvas.addEventListener('pointerdown', (event) => {
 
     pointer = getPointCanvas(event);
 
-    const sunIndex = fallingSuns.findIndex(drop => {
-        if (drop.y < drop.targetY) return false;
+    const sunIndex = sunPush.findIndex(drop => {
+        // if (drop.y < drop.targetY) return false;
 
         const dx = pointer.x - (drop.x + sunSize / 2)
         const dy = pointer.y - (drop.y + sunSize / 2)
@@ -192,7 +328,7 @@ canvas.addEventListener('pointerdown', (event) => {
 
 
     if (sunIndex !== -1) {
-        fallingSuns.splice(sunIndex, 1);
+        sunPush.splice(sunIndex, 1);
         sunTotal += sunValue;
         draw();
         return;
@@ -236,7 +372,7 @@ canvas.addEventListener('pointerup', (event) => {
             currentPlant === null &&
             sunTotal >= plantPrice[draging.type]
         ) {
-            plants[cell.row][cell.col] = { type: draging.type, timer: 0 }
+            plants[cell.row][cell.col] = { type: draging.type, timer: 0, health: 100 }
             sunTotal -= plantPrice[draging.type]
         }
     }
@@ -273,6 +409,8 @@ function draw() {
         }
     }
 
+
+
     //plant
     for (let row = 0; row < board.rows; row++) {
         for (let col = 0; col < board.cols; col++) {
@@ -290,11 +428,11 @@ function draw() {
         }
     }
 
-//ball
-for (const p of peas) {
-    const img = p.type === "freze" ? iceBall : peaBall
-    pvz.drawImage(img, p.x - 5, p.y - 8, 20, 20)
-}
+    //ball
+    for (const p of peas) {
+        const img = p.type === "freze" ? iceBall : peaBall
+        pvz.drawImage(img, p.x - 5, p.y - 8, 20, 20)
+    }
 
     //seed card
     for (const card of seedCards) {
@@ -323,9 +461,17 @@ for (const p of peas) {
         if (image && image.complete && image.naturalWidth > 0) {
             pvz.save();
             pvz.globalAlpha = 0.65;
-            pvz.drawImage(image, pointer.x - 35, pointer.y - 40, 70, 80);
+            pvz.drawImage(image, pointer.x - 30, pointer.y - 40, 70, 80);
             pvz.restore();
         }
+    }
+
+    // zombie
+    for (const z of zombies) {
+        pvz.drawImage(
+            zombie, z.x, board.y + z.row * cellH,
+            cellW - 10, cellH - 10
+        )
     }
 
     //shovel
@@ -345,7 +491,7 @@ for (const p of peas) {
 
     //sun icon
     if (sunIcon.complete && sunIcon.naturalWidth > 0) {
-        for (const drop of fallingSuns) {
+        for (const drop of sunPush) {
             pvz.drawImage(sunIcon, drop.x, drop.y, sunSize, sunSize)
         }
     }

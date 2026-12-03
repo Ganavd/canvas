@@ -39,3 +39,35 @@ canvas {
     border-radius: 4px;
     height: 23px;
 }
+
+
+
+.popupDistance {
+    position: fixed;
+    padding: 12px;
+    background: white;
+    border: 2px solid black;
+    border-radius: 9px;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+.popupDistance[hidden] {
+    display: none;
+}
+
+.popupRow {
+    margin-top: 5px;
+}
+
+.popupDistance input {
+    border: 1px solid black;
+    border-radius: 4px;
+    height: 21px;
+}
+
+.popupDistance button {
+    background-color: rgba(104, 95, 228, 0.603);
+    border: 1px solid black;
+    border-radius: 4px;
+    height: 23px;
+}

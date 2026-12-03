@@ -8,11 +8,20 @@
 </head>
 <body>
     <canvas id="node" width="1600" height="900"></canvas>
+
     <div id="popupClick" class="popupClick" hidden>
         <div style="font-weight: bold;">Create Node</div>
         <div class="popupRow">
             <input id="inisial">
             <button id="popupOk" type="submit">Create</button>
+        </div>
+    </div>
+
+    <div id="popupDistance" class="popupDistance" hidden>
+        <div style="font-weight: bold;">Distance</div>
+        <div class="popupRow">
+            <input id="distance" type="number" min="0" step="any">
+            <button id="popupDistanceOk" type="submit">Connect</button>
         </div>
     </div>
     

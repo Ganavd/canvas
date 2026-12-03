@@ -1,16 +1,26 @@
 const canvas = document.getElementById('node')
 const nd = canvas.getContext('2d')
 const popupClick = document.getElementById('popupClick')
+const popupDistance = document.getElementById('popupDistance')
 const input = document.getElementById('inisial')
+const distanceInput = document.getElementById('distance')
 
 const NODE_RADIUS = 40;
 const GRAPH_TOP = 150
 const STORAGE_KEY = 'nodeGraph'
 
 const nodes = new Map();
+let condel = false;
 let nextNodeId = 1;
 let pendingPosition = null;
 let selectedNode = null;
+let modeConnect = false;
+let sourceNode = null;
+
+let edges = []
+
+let pendingEdge = null;
+
 
 const clearTop = GRAPH_TOP - NODE_RADIUS - 2
 nd.clearRect(0, clearTop, canvas.width, canvas.height - clearTop)
@@ -48,6 +58,45 @@ function drawNode(node) {
     nd.restore()
 }
 
+function drawEdges() {
+    for (const edge of edges) {
+        const from = nodes.get(edge.from);
+        const to = nodes.get(edge.to);
+
+        if (!from || !to) continue;
+
+        nd.beginPath();
+        nd.moveTo(from.x, from.y);
+        nd.lineTo(to.x, to.y);
+        nd.strokeStyle = 'black';
+        nd.lineWidth = 2;
+        nd.stroke();
+
+
+        const midX = (from.x + to.x) / 2;
+        const midY = (from.y + to.y) / 2;
+
+        const dx = to.x - from.x;
+        const dy = to.y - from.y;
+        const lineLength = Math.hypot(dx, dy);
+
+        if (lineLength === 0) continue;
+
+        // offsetX artinya jarak dari label ke garis
+        const offsetX = 12;
+        const labelX = midX - (dy / lineLength) * offsetX;
+        const labelY = midY + (dx / lineLength) * offsetX;
+
+        nd.save();
+        nd.font = '16px Arial';
+        nd.textAlign = 'center';
+        nd.textBaseline = 'middle';
+        nd.fillStyle = 'black';
+        nd.fillText(String(edge.distance), labelX, labelY);
+        nd.restore();
+    }
+}
+
 function checkNode(position) {
     for (const node of nodes.values()) {
         const distance = Math.hypot(
@@ -60,9 +109,6 @@ function checkNode(position) {
     }
     return null
 }
-
-
-let condel = false;
 
 const tools = [
     { x: 420, src: 'assets/download.svg', label: 'Save Image' },
@@ -132,6 +178,8 @@ canvas.addEventListener('dblclick', (e) => {
     input.focus()
 })
 
+
+
 document.getElementById('popupOk').addEventListener('click', () => {
 
     const label = input.value.trim()
@@ -165,6 +213,8 @@ document.getElementById('popupOk').addEventListener('click', () => {
 function renderin() {
     nd.fillStyle = 'white'
     nd.fillRect(0, clearTop, canvas.width, canvas.height - clearTop)
+
+    drawEdges()
     nodes.forEach(drawNode)
 }
 
@@ -206,7 +256,6 @@ window.addEventListener('mouseup', () => {
 
 canvas.addEventListener('click', (e) => {
     const click = getPosition(e)
-    const previous = nodes.get(selectedNode)
     const select = checkNode(click)
 
 
@@ -266,27 +315,28 @@ canvas.addEventListener('click', (e) => {
 
         // connect
         if (isConnect) {
-            if (isConnect) {
-                nd.save();
-                nd.font = 'bold 28px Arial';
-                nd.textAlign = 'center';
-                nd.fillStyle = 'black';
-                nd.fillText('Choose target node', 800, 145);
-                nd.restore();
+            nd.save();
+            nd.font = 'bold 28px Arial';
+            nd.textAlign = 'center';
+            nd.fillStyle = 'black';
+            nd.fillText('Choose target node', 800, 145);
+            nd.restore();
 
 
-
-
-            }
+            modeConnect = true;
+            sourceNode = selectedNode;
         }
         // delete
         if (isDelete) {
-            nodes.delete(selectedNode);
+            const deleteId = selectedNode;
+            nodes.delete(deleteId);
+            edges = edges.filter(
+                edge => edge.from != deleteId && edge.to != deleteId
+            );
             selectedNode = null;
-            condel = false
+            condel = false;
             renderin()
-            drawTools();
-
+            drawTools()
         }
         return;
     }
@@ -294,7 +344,9 @@ canvas.addEventListener('click', (e) => {
     // clear
     if (isClear) {
         nodes.clear()
+        edges = []
         selectedNode = null
+        modeConnect = false
         condel = false
 
         nd.fillStyle = 'white'
@@ -303,11 +355,68 @@ canvas.addEventListener('click', (e) => {
         return;
     }
 
+    if (modeConnect) {
 
-    selectedNode = select ? select.id : null
-    condel = Boolean(select)
+        if (!select) return;
 
+        const source = nodes.get(sourceNode)
+
+        if (!source) {
+            modeConnect = false;
+            sourceNode = null;
+            return;
+        }
+
+        if (select.id === sourceNode) {
+            alert('Cannot connect to itself')
+
+            return;
+        }
+
+        pendingEdge = {
+            from: sourceNode,
+            to: select.id
+        };
+
+        modeConnect = false;
+        sourceNode = null;
+
+        distanceInput.value = ''
+        popupDistance.style.left = `${e.clientX + 10}px`
+        popupDistance.style.top = `${e.clientY}px`
+        popupDistance.hidden = false;
+
+        return;
+
+    }
+
+    selectedNode = select ? select.id : null;
+    condel = Boolean(select);
 
     renderin()
     drawTools()
+})
+
+document.getElementById('popupDistanceOk').addEventListener('click', () => {
+    const value = distanceInput.value.trim()
+    const distance = Number(value)
+
+    if (value === '' || !Number.isFinite(distance) || distance < 0) {
+        alert('Please enter a valid distance')
+        distanceInput.focus()
+        return;
+    }
+
+    if (!pendingEdge) return;
+
+    edges.push({
+        from: pendingEdge.from,
+        to: pendingEdge.to,
+        distance: distance
+    });
+
+    pendingEdge = null;
+    popupDistance.hidden = true;
+
+    renderin()
 })
